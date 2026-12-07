@@ -1,0 +1,421 @@
+fileFormatVersion: 2
+guid: 293754fa6cb1664408cb80fd241dde27
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 12
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMasterTextureLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Server
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_0'
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 519
+        width: 170
+        height: 217
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1688c15b408ca184badfc1c4ed5e8ed5
+      internalID: 654334392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_1'
+      rect:
+        serializedVersion: 2
+        x: 230
+        y: 561
+        width: 143
+        height: 132
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7f5398e8514a4e7439a5d6ac98b69c86
+      internalID: 1737884440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_2'
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 535
+        width: 160
+        height: 187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae5ee7b4b6d55dc49975ac0b5e9f8ceb
+      internalID: 851277593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_3'
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 565
+        width: 145
+        height: 135
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5ae1e84730f150143aeeb2626485d916
+      internalID: 1527107267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_4'
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 338
+        width: 184
+        height: 134
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57f91ecf147f7834986a08865d0aa1e1
+      internalID: -803044880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_5'
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 294
+        width: 185
+        height: 221
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c1d9ae9b17a6e846b693a7e165bfb44
+      internalID: 792216926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_6'
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 310
+        width: 147
+        height: 189
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b05a84a094d059845a9c36177a64fd81
+      internalID: -1073797624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_7'
+      rect:
+        serializedVersion: 2
+        x: 584
+        y: 340
+        width: 171
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8146c7ba52aa755429a5be3860c7dac3
+      internalID: -289261847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_8'
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 84
+        width: 166
+        height: 183
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d84b61d02ec559541ab24590d40c19e8
+      internalID: 952332891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_9'
+      rect:
+        serializedVersion: 2
+        x: 230
+        y: 115
+        width: 175
+        height: 120
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f30f4afb97a35784991b78356f97e9a2
+      internalID: 607887721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_10'
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 88
+        width: 106
+        height: 174
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a385526d64b5e34595b0a47da12b1bd
+      internalID: 1959845769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_11'
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 67
+        width: 81
+        height: 217
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36163004859f9ee478be689ce7640e09
+      internalID: -1550206150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_12'
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 65
+        width: 77
+        height: 220
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: af11420752a651d41a028f02311cea8f
+      internalID: 71562001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_0': 654334392
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_1': 1737884440
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_10': 1959845769
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_11': -1550206150
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_12': 71562001
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_2': 851277593
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_3': 1527107267
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_4': -803044880
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_5': 792216926
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_6': -1073797624
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_7': -289261847
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_8': 952332891
+      '[removal.ai]_828a50fb-f4fa-4074-bfe6-360c0a52d577-2202_w020_n001_1254_gameicons_p15_1254_9': 607887721
+  spritePackingTag: 
+  pSDRemoveMatte: 0
+  pSDShowRemoveMatteOption: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
