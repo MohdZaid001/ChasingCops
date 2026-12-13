@@ -1,13 +1,17 @@
+using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using TMPro;
-using Dan.Main;
 
 public class Leaderboard : MonoBehaviour
 {
     [Header("Leaderboard UI")]
-    [SerializeField] public List<TextMeshProUGUI> names;
-    [SerializeField] public List<TextMeshProUGUI> scores;
+    [SerializeField]
+    public List<TextMeshProUGUI> names;
+
+    [SerializeField]
+    public List<TextMeshProUGUI> scores;
 
     public TMP_Text[] rankingPlayer;
 
@@ -16,13 +20,9 @@ public class Leaderboard : MonoBehaviour
     public GameObject no_Internet;
 
     [Header("Configuration")]
-    [SerializeField]
-    private string leaderboardPublicKey =
-        "8caacec331bd68c6352849d8bc3c94b0b74b0ff7b22f8ddd53bab809e280567c";
+    [SerializeField, Min(1f)]
+    private float requestTimeout = 15f;
 
-    [SerializeField] private float requestTimeout = 10f;
-
-    private float timer;
     private bool isLoading;
     private int requestId;
 
@@ -30,47 +30,42 @@ public class Leaderboard : MonoBehaviour
     {
         UpdateRankingUI();
 
-        loading_Checking.SetActive(false);
-        no_Internet.SetActive(false);
+        SetPanelActive(loading_Checking, false);
+        SetPanelActive(no_Internet, false);
     }
 
-    private void Update()
+    #region UI Management
+
+    private void SetPanelActive(GameObject panel, bool state)
     {
-        if (!isLoading)
-            return;
-
-        timer += Time.unscaledDeltaTime;
-
-        if (timer >= requestTimeout)
+        if (panel != null && panel.activeSelf != state)
         {
-            requestId++;
-            ShowError("Leaderboard request timed out.");
+            panel.SetActive(state);
         }
     }
 
     private void StartLoading()
     {
-        timer = 0f;
         isLoading = true;
 
-        loading_Checking.SetActive(true);
-        no_Internet.SetActive(false);
+        SetPanelActive(loading_Checking, true);
+        SetPanelActive(no_Internet, false);
     }
 
     private void StopLoading()
     {
-        timer = 0f;
         isLoading = false;
 
-        loading_Checking.SetActive(false);
+        SetPanelActive(loading_Checking, false);
     }
 
     private void ShowError(string message)
     {
         StopLoading();
-        no_Internet.SetActive(true);
 
-        Debug.LogWarning(message);
+        SetPanelActive(no_Internet, true);
+
+        Debug.LogWarning("[Leaderboard] " + message);
     }
 
     private void UpdateRankingUI()
@@ -79,177 +74,248 @@ public class Leaderboard : MonoBehaviour
 
         string rankText = rank > 0
             ? "#" + rank
-            : "20+";
+            : "--";
+
+        if (rankingPlayer == null)
+            return;
 
         foreach (TMP_Text text in rankingPlayer)
         {
             if (text != null)
+            {
                 text.text = rankText;
+            }
         }
     }
+
+    #endregion
+
+    #region Public Methods
 
     public void GetLeaderboard()
     {
-        if (isLoading)
-            return;
-
-        StartLoading();
-
-        int currentRequest = ++requestId;
-
-        LeaderboardCreator.GetLeaderboard(
-            leaderboardPublicKey,
-
-            (msg) =>
-            {
-                if (currentRequest != requestId || !isLoading)
-                    return;
-
-                int count = Mathf.Min(
-                    names.Count,
-                    scores.Count
-                );
-
-                string username =
-                    PlayerPrefs.GetString("Name", "");
-
-                int highScore =
-                    PlayerPrefs.GetInt("HighScore", 0);
-
-                int playerRank = 0;
-
-                // Update leaderboard UI
-                for (int i = 0; i < count; i++)
-                {
-                    if (i < msg.Length)
-                    {
-                        names[i].text = msg[i].Username;
-                        scores[i].text =
-                            msg[i].Score.ToString();
-                    }
-                    else
-                    {
-                        names[i].text = "Name";
-                        scores[i].text = "0";
-                    }
-                }
-
-                // Find player's ranking
-                for (int i = 0; i < msg.Length; i++)
-                {
-                    if (!string.IsNullOrEmpty(username) &&
-                        msg[i].Username == username &&
-                        msg[i].Score == highScore)
-                    {
-                        playerRank = i + 1;
-                        break;
-                    }
-                }
-
-                PlayerPrefs.SetInt(
-                    "PlayerRanking",
-                    playerRank
-                );
-
-                PlayerPrefs.Save();
-
-                UpdateRankingUI();
-                StopLoading();
-            },
-
-            (msg) =>
-            {
-                if (currentRequest != requestId || !isLoading)
-                    return;
-
-                ShowError(
-                    "Failed to get leaderboard: " + msg
-                );
-            }
-        );
+        RefreshLeaderboard(false);
     }
 
-    public void SetLeaderboardEntry(
-        string username,
-        int score)
+    public void SetLeaderboardEntry(string username, int score)
     {
-        if (isLoading)
-            return;
-
-        if (string.IsNullOrWhiteSpace(username) ||
-            score <= 0)
-        {
-            GetLeaderboard();
-            return;
-        }
-
-        StartLoading();
-
-        int currentRequest = ++requestId;
-
-        LeaderboardCreator.UploadNewEntry(
-            leaderboardPublicKey,
-            username,
-            score,
-
-            (msg) =>
-            {
-                if (currentRequest != requestId || !isLoading)
-                    return;
-
-                StopLoading();
-                GetLeaderboard();
-            },
-
-            (msg) =>
-            {
-                if (currentRequest != requestId || !isLoading)
-                    return;
-
-                ShowError(
-                    "Failed to upload score: " + msg
-                );
-            }
-        );
-    }
-
-    public void OnClickRetryBtn()
-    {
-        if (isLoading)
-            return;
-
-        no_Internet.SetActive(false);
-
-        OnLeaderboardClick();
+        RefreshLeaderboard(true);
     }
 
     public void OnLeaderboardClick()
     {
-        if (isLoading)
+        RefreshLeaderboard(true);
+    }
+
+    public void OnClickRetryBtn()
+    {
+        RefreshLeaderboard(true);
+    }
+
+    #endregion
+
+    #region Leaderboard Requests
+
+    private bool IsRequestValid(int currentRequest)
+    {
+        return this != null &&
+               isActiveAndEnabled &&
+               currentRequest == requestId &&
+               isLoading;
+    }
+
+    private async void RefreshLeaderboard(bool sync)
+    {
+        if (this == null ||
+            isLoading ||
+            !isActiveAndEnabled)
+        {
+            return;
+        }
+
+        int currentRequest = ++requestId;
+
+        StartLoading();
+
+        if (!IsRequestValid(currentRequest))
             return;
 
-        string username =
-            PlayerPrefs.GetString("Name", "");
-
-        int highScore =
-            PlayerPrefs.GetInt("HighScore", 0);
-
-        if (!string.IsNullOrWhiteSpace(username) &&
-            highScore > 0)
+        try
         {
-            SetLeaderboardEntry(username, highScore);
+            await WithTimeout(
+                LoadLeaderboardAsync(sync, currentRequest)
+            );
+
+            if (!IsRequestValid(currentRequest))
+                return;
+
+            StopLoading();
         }
-        else
+        catch (Exception exception)
         {
-            GetLeaderboard();
+            if (!IsRequestValid(currentRequest))
+                return;
+
+            requestId++;
+
+            ShowError(exception.Message);
         }
     }
+
+    private async Task LoadLeaderboardAsync(
+        bool sync,
+        int currentRequest)
+    {
+        if (!IsRequestValid(currentRequest))
+            return;
+
+        if (sync)
+        {
+            await UnityLeaderboardService.SyncProfileAsync();
+
+            if (!IsRequestValid(currentRequest))
+                return;
+        }
+
+        int count = Mathf.Min(
+            names != null ? names.Count : 0,
+            scores != null ? scores.Count : 0
+        );
+
+        var result = await UnityLeaderboardService
+            .GetScoresAsync(Mathf.Clamp(count, 1, 100));
+
+        if (!IsRequestValid(currentRequest))
+            return;
+
+        if (result == null || result.Results == null)
+        {
+            throw new InvalidOperationException(
+                "Invalid leaderboard response."
+            );
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (i < result.Results.Count)
+            {
+                var entry = result.Results[i];
+
+                if (names[i] != null)
+                {
+                    names[i].text =
+                        UnityLeaderboardService.DisplayName(
+                            entry.PlayerName
+                        );
+                }
+
+                if (scores[i] != null)
+                {
+                    scores[i].text =
+                        entry.Score.ToString("0");
+                }
+            }
+            else
+            {
+                if (names[i] != null)
+                    names[i].text = "---";
+
+                if (scores[i] != null)
+                    scores[i].text = "0";
+            }
+        }
+
+        if (!IsRequestValid(currentRequest))
+            return;
+
+        int playerRank = 0;
+
+        if (PlayerPrefs.GetInt("HighScore", 0) > 0)
+        {
+            var playerEntry = await UnityLeaderboardService
+                .GetPlayerScoreAsync();
+
+            if (!IsRequestValid(currentRequest))
+                return;
+
+            if (playerEntry != null)
+            {
+                // Unity leaderboard ranks start from zero.
+                playerRank = playerEntry.Rank + 1;
+            }
+        }
+
+        if (!IsRequestValid(currentRequest))
+            return;
+
+        PlayerPrefs.SetInt("PlayerRanking", playerRank);
+        PlayerPrefs.Save();
+
+        UpdateRankingUI();
+    }
+
+    #endregion
+
+    #region Timeout Management
+
+    private async Task WithTimeout(Task task)
+    {
+        float timeoutSeconds = Mathf.Max(1f, requestTimeout);
+
+        Task timeout = Task.Delay(
+            TimeSpan.FromSeconds(timeoutSeconds)
+        );
+
+        Task completed = await Task.WhenAny(task, timeout);
+
+        if (completed != task)
+        {
+            // Observe errors from unfinished requests.
+            _ = ObserveTaskAsync(task);
+
+            throw new TimeoutException(
+                "Leaderboard request timed out."
+            );
+        }
+
+        await task;
+    }
+
+    private async Task ObserveTaskAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning(
+                "[Leaderboard] Background request: " +
+                exception.Message
+            );
+        }
+    }
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void OnDisable()
     {
-        // Ignore pending callbacks when disabled
+        // Invalidate all pending requests.
         requestId++;
         isLoading = false;
-        timer = 0f;
+
+        SetPanelActive(loading_Checking, false);
+        SetPanelActive(no_Internet, false);
     }
+
+    private void OnDestroy()
+    {
+        // Do not access destroyed UI objects here.
+        requestId++;
+        isLoading = false;
+    }
+
+    #endregion
 }

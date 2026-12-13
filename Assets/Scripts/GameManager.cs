@@ -141,6 +141,27 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // leaderboad
+    private async void SyncLeaderboardScore()
+    {
+        if (string.IsNullOrWhiteSpace(
+            PlayerPrefs.GetString("Name", "")))
+        {
+            return;
+        }
+
+        try
+        {
+            await UnityLeaderboardService
+                .SyncProfileAsync();
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogWarning(
+                "Leaderboard sync pending: " +
+                exception.Message);
+        }
+    }
     public void ChangeColor()
     {
         PlayerBtnSound();
@@ -349,11 +370,17 @@ public class GameManager : MonoBehaviour
             {
                 isHighScore = true;
                 PlayerPrefs.SetInt("HighScore", score);
+                PlayerPrefs.Save();
+
+                SyncLeaderboardScore();
             }            
         }
         else
         {
             PlayerPrefs.SetInt("HighScore", score);
+            PlayerPrefs.Save();
+
+            SyncLeaderboardScore();
         }
         return score;
     }

@@ -1,93 +1,175 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using UnityEngine.UIElements;
 
 public class RankingManager : MonoBehaviour
 {
     public ScoreManager scoreManager;
-    bool back;
+
     public GameObject playerRankingView;
     public TMP_Text[] playerName;
 
     [Header("Sign in")]
     public GameObject playerSigninPanel;
     public TMP_InputField playerNameIP;
-    public UnityEngine.UI.Button viewRankingsBtn;
-    [Header("Sign in")]
+    public Button viewRankingsBtn;
+
+    [Header("Update Name")]
     public GameObject playerUpdatePanel;
     public TMP_InputField playerUpdateName;
-    public UnityEngine.UI.Button UpdateBtn;
+    public Button UpdateBtn;
 
-    // Update is called once per frame
-    void Update()
+    private TMP_Text updateButtonText;
+
+    private void Awake()
     {
-        foreach(var playerName in playerName)
-        {
-            playerName.text = PlayerPrefs.GetString("Name");
-        }
-        if (!PlayerPrefs.HasKey("Name"))
+        updateButtonText =
+            UpdateBtn.GetComponentInChildren<TMP_Text>();
+
+        playerNameIP.characterLimit = 20;
+        playerUpdateName.characterLimit = 20;
+    }
+
+    private void OnEnable()
+    {
+        playerNameIP.onValueChanged.AddListener(
+            ValidateName);
+
+        playerUpdateName.onValueChanged.AddListener(
+            ValidateUpdateName);
+
+        RefreshPlayerName();
+
+        ValidateName(playerNameIP.text);
+        ValidateUpdateName(playerUpdateName.text);
+
+        if (string.IsNullOrWhiteSpace(
+            PlayerPrefs.GetString("Name", "")))
         {
             playerSigninPanel.SetActive(true);
             playerRankingView.SetActive(false);
         }
-        if (!string.IsNullOrWhiteSpace(playerNameIP.text))
+    }
+
+    private void OnDisable()
+    {
+        playerNameIP.onValueChanged.RemoveListener(
+            ValidateName);
+
+        playerUpdateName.onValueChanged.RemoveListener(
+            ValidateUpdateName);
+    }
+
+    private bool IsValidName(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        string name = value.Trim();
+
+        if (name.Length > 20)
+            return false;
+
+        foreach (char character in name)
         {
-            viewRankingsBtn.interactable = true;
-        }
-        else
-        {
-            viewRankingsBtn.interactable = false;
+            if (!char.IsLetterOrDigit(character) &&
+                character != '_' &&
+                character != '-')
+            {
+                return false;
+            }
         }
 
-        if (string.IsNullOrEmpty(playerUpdateName.text))
+        return true;
+    }
+
+    private void ValidateName(string value)
+    {
+        viewRankingsBtn.interactable =
+            IsValidName(value);
+    }
+
+    private void ValidateUpdateName(string value)
+    {
+        string name = value.Trim();
+
+        bool unchanged =
+            string.IsNullOrEmpty(name) ||
+            name == PlayerPrefs.GetString("Name", "");
+
+        if (updateButtonText != null)
         {
-            UpdateBtn.GetComponentInChildren<TMP_Text>().text = "Back";
-            back = true;
+            updateButtonText.text =
+                unchanged ? "Back" : "Update";
         }
-        else if (playerUpdateName.text == PlayerPrefs.GetString("Name"))
+
+        UpdateBtn.interactable =
+            unchanged || IsValidName(name);
+    }
+
+    private void RefreshPlayerName()
+    {
+        string name = PlayerPrefs.GetString(
+            "Name", "Guest");
+
+        foreach (TMP_Text text in playerName)
         {
-            UpdateBtn.GetComponentInChildren<TMP_Text>().text = "Back";
-            back = true;
-        }
-        else
-        {
-            UpdateBtn.GetComponentInChildren<TMP_Text>().text = "Update";
-            back=false;
+            if (text != null)
+                text.text = name;
         }
     }
 
     public void OnClickViewRankings()
     {
-        PlayerPrefs.SetString("Name", playerNameIP.text);
-        scoreManager.SubmitScore();
+        string name = playerNameIP.text.Trim();
+
+        if (!IsValidName(name))
+            return;
+
+        PlayerPrefs.SetString("Name", name);
+        PlayerPrefs.Save();
+
+        RefreshPlayerName();
+
         playerSigninPanel.SetActive(false);
         playerRankingView.SetActive(true);
+
+        scoreManager.SubmitScore();
     }
 
     public void OpenUpdateNamePanel()
     {
-        playerUpdateName.text = PlayerPrefs.GetString("Name");
+        playerUpdateName.text =
+            PlayerPrefs.GetString("Name", "");
+
         playerSigninPanel.SetActive(false);
         playerUpdatePanel.SetActive(true);
+
+        ValidateUpdateName(playerUpdateName.text);
     }
 
     public void OnClickUpdate()
     {
-        if (!back)
+        string name = playerUpdateName.text.Trim();
+
+        string oldName =
+            PlayerPrefs.GetString("Name", "");
+
+        if (!string.IsNullOrEmpty(name) &&
+            name != oldName)
         {
-            PlayerPrefs.SetString("Name", playerUpdateName.text);
+            if (!IsValidName(name))
+                return;
+
+            PlayerPrefs.SetString("Name", name);
+            PlayerPrefs.Save();
+
+            RefreshPlayerName();
+
             scoreManager.SubmitScore();
-            playerSigninPanel.SetActive(false);
-            playerUpdatePanel.SetActive(false);
-        }
-        else
-        {
-            playerSigninPanel.SetActive(false);
-            playerUpdatePanel.SetActive(false);
         }
 
+        playerSigninPanel.SetActive(false);
+        playerUpdatePanel.SetActive(false);
     }
 }
