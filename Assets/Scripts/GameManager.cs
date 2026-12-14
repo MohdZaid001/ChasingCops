@@ -14,6 +14,8 @@ public class GameManager : MonoBehaviour
     public GameObject menuCam;
     public bool play = false;
     private bool isGamePaused = false;
+    private bool leaderboardDirty;
+    private bool leaderboardSyncRunning;
 
     public GameObject ScorePanel;
     public GameObject highScoreScreen;
@@ -78,6 +80,7 @@ public class GameManager : MonoBehaviour
     {
 
         PlayerPrefs.SetInt("CoinCollects", 0);
+        Time.timeScale = 1f;
         StartPlayBtn.SetActive(false);
         Invoke("ActiveStartPlayBtn", 1f);
         playCam.SetActive(false);
@@ -125,15 +128,19 @@ public class GameManager : MonoBehaviour
             {
                 isHighScore = false;
                 doubleRewardScoreText.text = "High Score: " + PlayerPrefs.GetInt("HighScore");
-               // highScoreScreen.SetActive(true);
+                // highScoreScreen.SetActive(true);
 
             }
             else
             {
-                doubleRewardScoreText.text = "High Score: " + PlayerPrefs.GetInt("LastScore");
+                doubleRewardScoreText.text = "Last Score: " + PlayerPrefs.GetInt("LastScore");
                 // highScoreScreen.SetActive(false);
             }
-
+            GamePause(false);
+            PlayerPrefs.Save();
+            if (leaderboardDirty || PlayerPrefs.GetInt("LeaderboardPending", 0) == 1)
+                SyncLeaderboardScore();
+            adsManager.LoadBanner();
             if (PlayerPrefs.GetInt("TotalPlay", 0) % 4 == 0 && online)
             {
                 adsManager.InterstitialADWatch();
@@ -144,29 +151,36 @@ public class GameManager : MonoBehaviour
     // leaderboad
     private async void SyncLeaderboardScore()
     {
-        if (string.IsNullOrWhiteSpace(
-            PlayerPrefs.GetString("Name", "")))
-        {
+        if (leaderboardSyncRunning || !online ||
+            string.IsNullOrWhiteSpace(PlayerPrefs.GetString("Name", "")))
             return;
-        }
 
+        leaderboardSyncRunning = true;
+        int submittedScore = PlayerPrefs.GetInt("HighScore", 0);
         try
         {
-            await UnityLeaderboardService
-                .SyncProfileAsync();
+            await UnityLeaderboardService.SyncProfileAsync();
+            if (PlayerPrefs.GetInt("HighScore", 0) == submittedScore)
+            {
+                leaderboardDirty = false;
+                PlayerPrefs.SetInt("LeaderboardPending", 0);
+                PlayerPrefs.Save();
+            }
         }
         catch (System.Exception exception)
         {
-            Debug.LogWarning(
-                "Leaderboard sync pending: " +
-                exception.Message);
+            Debug.LogWarning("Leaderboard sync pending: " + exception.Message);
+        }
+        finally
+        {
+            leaderboardSyncRunning = false;
         }
     }
     public void ChangeColor()
     {
         PlayerBtnSound();
-       // MeshRenderer playerMesh = player[PlayerPrefs.GetInt("CurrentPlayer")].GetComponentInChildren<MeshRenderer>();
-       // playerMesh.material.color = new Color(Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f), 1f);
+        // MeshRenderer playerMesh = player[PlayerPrefs.GetInt("CurrentPlayer")].GetComponentInChildren<MeshRenderer>();
+        // playerMesh.material.color = new Color(Random.Range(0f, 1f), Random.Range(0f, 1f), Random.Range(0f, 1f), 1f);
     }
 
     public bool SetShield()
@@ -176,7 +190,7 @@ public class GameManager : MonoBehaviour
         shield = true;
         if (!PlayerPrefs.HasKey("ShieldTimer"))
         {
-            PlayerPrefs.SetFloat("ShieldTimer", upgrade.shieldDuration[PlayerPrefs.GetInt("shieldLevel")-1]);
+            PlayerPrefs.SetFloat("ShieldTimer", upgrade.shieldDuration[PlayerPrefs.GetInt("shieldLevel") - 1]);
         }
 
         itemTimer[0].SetActive(true);
@@ -189,7 +203,7 @@ public class GameManager : MonoBehaviour
     void ShieldTimer()
     {
         shield = false;
-        if (upgrade.blast[PlayerPrefs.GetInt("shieldLevel")-1])
+        if (upgrade.blast[PlayerPrefs.GetInt("shieldLevel") - 1])
         {
             //Blast....
         }
@@ -202,6 +216,9 @@ public class GameManager : MonoBehaviour
         {
 
             adsManager.DestroyBanner();
+            GamePause(false);
+            nextTime = Time.time + interval;
+            PlayerPrefs.SetInt("DoubleRewardClaimed", 0);
             play = true;
             playCam.gameObject.SetActive(true);
             menuCam.SetActive(false);
@@ -236,7 +253,7 @@ public class GameManager : MonoBehaviour
     {
         if (online)
         {
-            doubleRewardBtn.interactable = true;
+            doubleRewardBtn.interactable = !play && PlayerPrefs.GetInt("DoubleRewardClaimed", 0) == 0 && PlayerPrefs.GetInt("CoinCollects", 0) > 0 && adsManager != null && adsManager.IsRewardedReady;
             no_Internet_Panel.SetActive(false);
         }
         else
@@ -251,7 +268,7 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            RetryDiamond.interactable= true;
+            RetryDiamond.interactable = true;
         }
         if (PlayerPrefs.GetInt("HighScore") <= 0)
         {
@@ -281,19 +298,12 @@ public class GameManager : MonoBehaviour
         }
         totalPlay.text = PlayerPrefs.GetInt("TotalPlay").ToString();
 
-        if (isGamePaused)
-        {
-            Time.timeScale = 0;
-        }
-        else
-        {
-            Time.timeScale = 1;
-        }
 
-        if (Time.time >= nextTime) 
+
+        if (play && !isDead && !isGamePaused && Time.time >= nextTime)
         {
             IncreaseScore();
-            nextTime += interval;
+            nextTime = Time.time + interval;
         }
 
         highScoreText.text = PlayerPrefs.GetInt("HighScore").ToString();
@@ -303,8 +313,8 @@ public class GameManager : MonoBehaviour
         }
 
 
-        pauseHighScoreText.text = "Highest Score: "+PlayerPrefs.GetInt("HighScore").ToString();
-        lastScoreText.text = "Last Score: "+PlayerPrefs.GetInt("LastScore").ToString();
+        pauseHighScoreText.text = "Highest Score: " + PlayerPrefs.GetInt("HighScore").ToString();
+        lastScoreText.text = "Last Score: " + PlayerPrefs.GetInt("LastScore").ToString();
 
 
         if (shield)
@@ -313,7 +323,7 @@ public class GameManager : MonoBehaviour
             itemTimer[0].GetComponentInChildren<Slider>().value -= Time.deltaTime;
 
         }
-        if (itemTimer[0].GetComponentInChildren<Slider>().value == 0)
+        if (shield && itemTimer[0].GetComponentInChildren<Slider>().value <= 0)
         {
             ShieldTimer();
         }
@@ -326,17 +336,10 @@ public class GameManager : MonoBehaviour
 
     public int IncreaseCoins(int nb = 1)
     {
-        if (PlayerPrefs.HasKey("CoinCollects"))
-        {
-            PlayerPrefs.SetInt("CoinCollects", PlayerPrefs.GetInt("CoinCollects") + nb);
-        }
-        else
-        {
-            PlayerPrefs.SetInt("CoinCollects", nb);
-        }
-        PlayerPrefs.SetInt("Coins", PlayerPrefs.GetInt("Coins") + 1);
-
-        return PlayerPrefs.GetInt("Coins");
+        if (nb <= 0) return PlayerPrefs.GetInt("Coins", 0);
+        PlayerPrefs.SetInt("CoinCollects", PlayerPrefs.GetInt("CoinCollects", 0) + nb);
+        PlayerPrefs.SetInt("Coins", PlayerPrefs.GetInt("Coins", 0) + nb);
+        return PlayerPrefs.GetInt("Coins", 0);
     }
 
     public bool GetStartMenu()
@@ -365,22 +368,20 @@ public class GameManager : MonoBehaviour
         PlayerPrefs.SetInt("LastScore", score);
 
         if (PlayerPrefs.HasKey("HighScore"))
-        { 
-            if (PlayerPrefs.GetInt("HighScore")<score)
+        {
+            if (PlayerPrefs.GetInt("HighScore") < score)
             {
                 isHighScore = true;
                 PlayerPrefs.SetInt("HighScore", score);
-                PlayerPrefs.Save();
-
-                SyncLeaderboardScore();
-            }            
+                leaderboardDirty = true;
+                PlayerPrefs.SetInt("LeaderboardPending", 1);
+            }
         }
         else
         {
             PlayerPrefs.SetInt("HighScore", score);
-            PlayerPrefs.Save();
-
-            SyncLeaderboardScore();
+            leaderboardDirty = true;
+            PlayerPrefs.SetInt("LeaderboardPending", 1);
         }
         return score;
     }
@@ -402,7 +403,7 @@ public class GameManager : MonoBehaviour
 
     public int DecreaseLife(int nb = 1)
     {
-        if (isInvincible)
+        if (isInvincible || isDead || nb <= 0)
             return playerLife;
 
         playCam.GetComponent<Animation>().Play();
@@ -420,8 +421,8 @@ public class GameManager : MonoBehaviour
         }
 
         audioSources[3].Play();
-        playerLife -= nb;
-        
+        playerLife = Mathf.Max(0, playerLife - nb);
+
         if (playerLife > 0)
         {
             StartCoroutine("InvincibleTimer");
@@ -436,7 +437,7 @@ public class GameManager : MonoBehaviour
             PlayExplosion();
             Destroy(expl, 3f);
             RetryMenu.SetActive(true);
-            
+
         }
 
         UpdateHearts();
@@ -447,7 +448,7 @@ public class GameManager : MonoBehaviour
     {
         isInvincible = true;
         MeshRenderer playerMesh = player[PlayerPrefs.GetInt("CurrentPlayer")].GetComponentInChildren<MeshRenderer>();
-        playerMesh.material.color = new Color(playerMesh.material.color.r,playerMesh.material.color.g, playerMesh.material.color.b, 0.5f);
+        playerMesh.material.color = new Color(playerMesh.material.color.r, playerMesh.material.color.g, playerMesh.material.color.b, 0.5f);
         yield return new WaitForSeconds(0.2F);
         playerMesh.material.color = new Color(playerMesh.material.color.r, playerMesh.material.color.g, playerMesh.material.color.b, 1f);
         yield return new WaitForSeconds(0.2F);
@@ -491,6 +492,7 @@ public class GameManager : MonoBehaviour
 
     public void Reset()
     {
+        GamePause(false);
         PlayerBtnSound();
         RetryMenu.SetActive(false);
         player[PlayerPrefs.GetInt("CurrentPlayer")].SetActive(true);
@@ -509,32 +511,32 @@ public class GameManager : MonoBehaviour
 
     public void SecondChance(int num)
     {
-        if(num == 0)
+        if (!isDead) return;
+        if (num == 0)
         {
-            if (online)
-            {
-                adsManager.LoadRewarded();
+            if (online && adsManager != null && adsManager.IsRewardedReady)
                 adsManager.ShowRewarded(2);
-            }
             else
             {
+                adsManager?.LoadRewarded();
                 RetryDiamondPanel.SetActive(true);
             }
-
         }
         else if (num == 1)
         {
-            if (PlayerPrefs.GetInt("Diamonds")>0)
-            {
-                PlayerPrefs.SetInt("Diamonds", PlayerPrefs.GetInt("Diamonds") - 1);
-                ReLife();
-
-            }
+            int diamonds = PlayerPrefs.GetInt("Diamonds", 0);
+            if (diamonds <= 0) return;
+            PlayerPrefs.SetInt("Diamonds", diamonds - 1);
+            PlayerPrefs.Save();
+            ReLife();
         }
     }
 
     public void ReLife()
     {
+        if (!isDead) return;
+        GamePause(false);
+        nextTime = Time.time + interval;
         PlayerBtnSound();
         RetryMenu.SetActive(false);
         StartCoroutine("InvincibleTimer");
@@ -556,7 +558,7 @@ public class GameManager : MonoBehaviour
             hearts[0].SetActive(false);
             hearts[1].SetActive(false);
             hearts[2].SetActive(false);
-            foreach(var smoke1 in Smokes1)
+            foreach (var smoke1 in Smokes1)
             {
                 smoke1.SetActive(false);
 
@@ -620,11 +622,11 @@ public class GameManager : MonoBehaviour
 
     public void clickOptionBtn(int num)
     {
-        foreach (var item in optionButtons )
+        foreach (var item in optionButtons)
         {
             item.color = new Color(0.9f, 0.9f, 0.9f);
         }
-        foreach(var item in optionsPanel)
+        foreach (var item in optionsPanel)
         {
             item.SetActive(false);
         }
@@ -634,6 +636,8 @@ public class GameManager : MonoBehaviour
 
     public void SceneReload()
     {
+        GamePause(false);
+        PlayerPrefs.Save();
         SceneManager.LoadScene("Game");
     }
 
@@ -641,11 +645,12 @@ public class GameManager : MonoBehaviour
     public void GamePause(bool pause)
     {
         isGamePaused = pause;
+        Time.timeScale = pause ? 0f : 1f;
     }
 
     public void TimmerUpdate()
     {
-        itemTimer[0].GetComponentInChildren<Slider>().value -= Time.deltaTime;
+        // Shield is updated in Update(); avoid double decrement.
         itemTimer[1].GetComponentInChildren<Slider>().value -= Time.deltaTime;
         itemTimer[2].GetComponentInChildren<Slider>().value -= Time.deltaTime;
         itemTimer[3].GetComponentInChildren<Slider>().value -= Time.deltaTime;
@@ -690,7 +695,10 @@ public class GameManager : MonoBehaviour
 
     public void DoubleReward()
     {
-        adsManager.LoadRewarded();
+        if (play || !online || adsManager == null ||
+            PlayerPrefs.GetInt("DoubleRewardClaimed", 0) == 1 ||
+            PlayerPrefs.GetInt("CoinCollects", 0) <= 0)
+            return;
         adsManager.ShowRewarded(4);
     }
 

@@ -1,430 +1,459 @@
-using System.Collections;
 using UnityEngine;
+using Unity.Services.LevelPlay;
 
 public class AdsManager : MonoBehaviour
 {
-    [Header("References")]
-    public GameObject no_Internet_Panel;
-    public GameManager gameManager;
+    public static AdsManager instance;
 
-    [Header("Ad Configuration")]
+    [Header("LevelPlay Configuration")]
     [SerializeField] private string androidAppKey = "1d3002f55";
-    [SerializeField] private string iosAppKey = "";
+    [SerializeField] private string bannerAdUnitId;
+    [SerializeField] private string interstitialAdUnitId;
+    [SerializeField] private string rewardedAdUnitId;
 
-    private Toast toast;
+    [Header("References")]
+    [SerializeField] private GameManager gameManager;
+
+    [Header("Ad Settings")]
+    [SerializeField] private int diamondReward = 3;
+    [SerializeField] private float interstitialCooldown = 90f;
+    [SerializeField] private float retryDelay = 15f;
+
+    private LevelPlayBannerAd bannerAd;
+    private LevelPlayInterstitialAd interstitialAd;
+    private LevelPlayRewardedAd rewardedAd;
 
     private bool sdkInitialized;
+    private bool bannerRequested = true;
+    private bool bannerLoading;
+    private bool bannerLoaded;
     private bool interstitialLoading;
-    private bool interstitialShowing;
-    private bool rewardedShowing;
-    private bool rewardGranted;
-    private bool bannerRequested;
+    private bool rewardedLoading;
+    private bool fullscreenShowing;
 
-    private int indexForRewardedAD;
+    private bool rewardPending;
+    private bool rewardGranted;
+    private int rewardType;
     private int rewardAmount;
 
-    private Coroutine rewardCloseCoroutine;
+    private float lastInterstitialTime = -999f;
 
-    private bool IsAdFree =>
-        PlayerPrefs.GetInt("AD_Free_24", 0) == 1;
+    public bool IsInitialized => sdkInitialized;
 
-    private bool IsSupportedPlatform =>
-        !Application.isEditor &&
-        (Application.platform == RuntimePlatform.Android ||
-         Application.platform == RuntimePlatform.IPhonePlayer);
+    public bool IsRewardedReady =>
+        sdkInitialized &&
+        !fullscreenShowing &&
+        !rewardPending &&
+        rewardedAd != null &&
+        rewardedAd.IsAdReady();
+
+    public bool IsInterstitialReady =>
+        sdkInitialized &&
+        !fullscreenShowing &&
+        interstitialAd != null &&
+        interstitialAd.IsAdReady();
 
     private void Awake()
     {
-        toast = GetComponent<Toast>();
+        instance = this;
+
+        if (gameManager == null)
+            gameManager = FindFirstObjectByType<GameManager>();
     }
 
     private void Start()
     {
-        if (!IsSupportedPlatform)
+        LevelPlay.OnInitSuccess += OnInitSuccess;
+        LevelPlay.OnInitFailed += OnInitFailed;
+
+        LevelPlay.Init(androidAppKey);
+    }
+
+    #region Initialization
+
+    private void OnInitSuccess(LevelPlayConfiguration config)
+    {
+        if (sdkInitialized)
             return;
 
-        string appKey =
-            Application.platform == RuntimePlatform.Android
-                ? androidAppKey
-                : iosAppKey;
-
-        if (string.IsNullOrWhiteSpace(appKey))
-        {
-            Debug.LogWarning("[Ads] App key is missing.");
-            return;
-        }
-
-#if DEVELOPMENT_BUILD
-        IronSource.Agent.validateIntegration();
-#endif
-
-        IronSource.Agent.init(appKey);
-    }
-
-    #region SDK Events
-
-    private void OnEnable()
-    {
-        IronSourceEvents.onSdkInitializationCompletedEvent
-            += SdkInitialized;
-
-        // Banner events
-        IronSourceBannerEvents.onAdLoadFailedEvent
-            += BannerOnAdLoadFailedEvent;
-
-        // Interstitial events
-        IronSourceInterstitialEvents.onAdReadyEvent
-            += InterstitialOnAdReadyEvent;
-
-        IronSourceInterstitialEvents.onAdLoadFailedEvent
-            += InterstitialOnAdLoadFailed;
-
-        IronSourceInterstitialEvents.onAdShowFailedEvent
-            += InterstitialOnAdShowFailedEvent;
-
-        IronSourceInterstitialEvents.onAdClosedEvent
-            += InterstitialOnAdClosedEvent;
-
-        // Rewarded events
-        IronSourceRewardedVideoEvents.onAdRewardedEvent
-            += RewardedVideoOnAdRewardedEvent;
-
-        IronSourceRewardedVideoEvents.onAdClosedEvent
-            += RewardedVideoOnAdClosedEvent;
-
-        IronSourceRewardedVideoEvents.onAdShowFailedEvent
-            += RewardedVideoOnAdShowFailedEvent;
-    }
-
-    private void OnDisable()
-    {
-        IronSourceEvents.onSdkInitializationCompletedEvent
-            -= SdkInitialized;
-
-        IronSourceBannerEvents.onAdLoadFailedEvent
-            -= BannerOnAdLoadFailedEvent;
-
-        IronSourceInterstitialEvents.onAdReadyEvent
-            -= InterstitialOnAdReadyEvent;
-
-        IronSourceInterstitialEvents.onAdLoadFailedEvent
-            -= InterstitialOnAdLoadFailed;
-
-        IronSourceInterstitialEvents.onAdShowFailedEvent
-            -= InterstitialOnAdShowFailedEvent;
-
-        IronSourceInterstitialEvents.onAdClosedEvent
-            -= InterstitialOnAdClosedEvent;
-
-        IronSourceRewardedVideoEvents.onAdRewardedEvent
-            -= RewardedVideoOnAdRewardedEvent;
-
-        IronSourceRewardedVideoEvents.onAdClosedEvent
-            -= RewardedVideoOnAdClosedEvent;
-
-        IronSourceRewardedVideoEvents.onAdShowFailedEvent
-            -= RewardedVideoOnAdShowFailedEvent;
-
-        StopAllCoroutines();
-        rewardCloseCoroutine = null;
-
-        ResetRewardState();
-
-        interstitialLoading = false;
-        interstitialShowing = false;
-    }
-
-    private void SdkInitialized()
-    {
         sdkInitialized = true;
 
-        Debug.Log("[Ads] SDK initialized successfully.");
+        Debug.Log("[Ads] LevelPlay initialized.");
 
-        LoadAd();
+        CreateBanner();
+        CreateInterstitial();
+        CreateRewarded();
+
+        RefreshAdFreeStatus();
+        LoadRewarded();
     }
 
-    private void OnApplicationPause(bool isPaused)
+    private void OnInitFailed(LevelPlayInitError error)
     {
-        if (sdkInitialized && IsSupportedPlatform)
-        {
-            IronSource.Agent.onApplicationPause(isPaused);
-        }
+        sdkInitialized = false;
+
+        Debug.LogWarning("[Ads] Init failed: " + error);
     }
 
     #endregion
 
-    #region Ad Management
+    #region Banner
 
-    public void LoadAd()
+    private void CreateBanner()
     {
-        if (!sdkInitialized || IsAdFree)
+        if (string.IsNullOrWhiteSpace(bannerAdUnitId))
             return;
 
-        LoadInterstitial();
-        LoadBanner();
+        var bannerConfig = new LevelPlayBannerAd.Config.Builder()
+            .SetSize(LevelPlayAdSize.BANNER)
+            .SetPosition(LevelPlayBannerPosition.BottomCenter)
+            .SetDisplayOnLoad(false)
+            .SetRespectSafeArea(true)
+            .Build();
+
+        bannerAd = new LevelPlayBannerAd(
+            bannerAdUnitId,
+            bannerConfig
+        );
+
+        bannerAd.OnAdLoaded += OnBannerLoaded;
+        bannerAd.OnAdLoadFailed += OnBannerLoadFailed;
     }
-
-    public void RefreshAdFreeStatus()
-    {
-        if (IsAdFree)
-        {
-            DestroyBanner();
-        }
-        else
-        {
-            LoadAd();
-        }
-    }
-
-    private void ShowAdError(string message)
-    {
-        Debug.LogWarning("[Ads] " + message);
-
-        if (no_Internet_Panel != null)
-            no_Internet_Panel.SetActive(true);
-
-        if (toast != null)
-            toast.ShowToast(message);
-    }
-
-    private void HideAdError()
-    {
-        if (no_Internet_Panel != null)
-            no_Internet_Panel.SetActive(false);
-    }
-
-    #endregion
-
-    #region Banner Ads
 
     public void LoadBanner()
     {
+        bannerRequested = true;
+
         if (!sdkInitialized ||
-            IsAdFree ||
-            bannerRequested)
+            bannerAd == null ||
+            AdFreeService.IsAdFree ||
+            (gameManager != null && gameManager.play))
         {
             return;
         }
 
-        bannerRequested = true;
+        if (bannerLoaded)
+        {
+            bannerAd.ShowAd();
+            return;
+        }
 
-        IronSource.Agent.loadBanner(
-            IronSourceBannerSize.BANNER,
-            IronSourceBannerPosition.BOTTOM
-        );
+        if (bannerLoading)
+            return;
+
+        bannerLoading = true;
+        bannerAd.LoadAd();
+    }
+
+    private void OnBannerLoaded(LevelPlayAdInfo info)
+    {
+        bannerLoading = false;
+        bannerLoaded = true;
+
+        if (bannerRequested &&
+            !AdFreeService.IsAdFree &&
+            (gameManager == null || !gameManager.play))
+        {
+            bannerAd.ShowAd();
+        }
+        else
+        {
+            bannerAd.HideAd();
+        }
+
+        Debug.Log("[Ads] Banner loaded.");
+    }
+
+    private void OnBannerLoadFailed(LevelPlayAdError error)
+    {
+        bannerLoading = false;
+        bannerLoaded = false;
+
+        Debug.LogWarning("[Ads] Banner load failed: " + error);
+
+        CancelInvoke(nameof(RetryBanner));
+        Invoke(nameof(RetryBanner), retryDelay);
+    }
+
+    private void RetryBanner()
+    {
+        if (bannerRequested)
+            LoadBanner();
     }
 
     public void DestroyBanner()
     {
-        if (!sdkInitialized || !bannerRequested)
-            return;
-
-        IronSource.Agent.destroyBanner();
-
-        bannerRequested = false;
-    }
-
-    private void BannerOnAdLoadFailedEvent(
-        IronSourceError error)
-    {
         bannerRequested = false;
 
-        Debug.LogWarning("[Ads] Banner load failed: " + error);
+        CancelInvoke(nameof(RetryBanner));
+
+        // Hide instead of destroying so it can be reused.
+        bannerAd?.HideAd();
     }
 
     #endregion
 
-    #region Interstitial Ads
+    #region Interstitial
+
+    private void CreateInterstitial()
+    {
+        if (string.IsNullOrWhiteSpace(interstitialAdUnitId))
+            return;
+
+        interstitialAd =
+            new LevelPlayInterstitialAd(interstitialAdUnitId);
+
+        interstitialAd.OnAdLoaded += OnInterstitialLoaded;
+        interstitialAd.OnAdLoadFailed += OnInterstitialLoadFailed;
+        interstitialAd.OnAdClosed += OnInterstitialClosed;
+        interstitialAd.OnAdDisplayFailed += OnInterstitialDisplayFailed;
+    }
 
     public void LoadInterstitial()
     {
         if (!sdkInitialized ||
-            IsAdFree ||
+            interstitialAd == null ||
+            AdFreeService.IsAdFree ||
             interstitialLoading ||
-            interstitialShowing)
+            interstitialAd.IsAdReady())
         {
             return;
         }
 
-        if (IronSource.Agent.isInterstitialReady())
-            return;
-
         interstitialLoading = true;
-
-        IronSource.Agent.loadInterstitial();
+        interstitialAd.LoadAd();
     }
 
     public void InterstitialADWatch()
     {
-        ShowInterstitial();
-    }
+        if (AdFreeService.IsAdFree)
+            return;
 
-    public void ShowInterstitial()
-    {
-        if (!sdkInitialized ||
-            IsAdFree ||
-            interstitialShowing ||
-            rewardedShowing)
+        if (gameManager != null && gameManager.play)
+            return;
+
+        if (fullscreenShowing || rewardPending)
+            return;
+
+        if (Time.realtimeSinceStartup - lastInterstitialTime
+            < interstitialCooldown)
         {
             return;
         }
 
-        if (IronSource.Agent.isInterstitialReady())
+        if (!IsInterstitialReady)
         {
-            interstitialShowing = true;
-
-            IronSource.Agent.showInterstitial();
-        }
-        else
-        {
-            Debug.Log("[Ads] Interstitial not ready.");
-
             LoadInterstitial();
+            return;
         }
+
+        fullscreenShowing = true;
+        interstitialAd.ShowAd();
     }
 
-    private void InterstitialOnAdReadyEvent(
-        IronSourceAdInfo adInfo)
+    private void OnInterstitialLoaded(LevelPlayAdInfo info)
     {
         interstitialLoading = false;
 
-        Debug.Log("[Ads] Interstitial ready.");
+        Debug.Log("[Ads] Interstitial loaded.");
     }
 
-    private void InterstitialOnAdLoadFailed(
-        IronSourceError error)
+    private void OnInterstitialLoadFailed(LevelPlayAdError error)
     {
         interstitialLoading = false;
 
         Debug.LogWarning(
             "[Ads] Interstitial load failed: " + error
         );
+
+        CancelInvoke(nameof(LoadInterstitial));
+        Invoke(nameof(LoadInterstitial), retryDelay);
     }
 
-    private void InterstitialOnAdShowFailedEvent(
-        IronSourceError error,
-        IronSourceAdInfo adInfo)
+    private void OnInterstitialClosed(LevelPlayAdInfo info)
     {
-        interstitialShowing = false;
+        fullscreenShowing = false;
+        lastInterstitialTime = Time.realtimeSinceStartup;
+
+        LoadInterstitial();
+    }
+
+    private void OnInterstitialDisplayFailed(
+        LevelPlayAdInfo info,
+        LevelPlayAdError error)
+    {
+        fullscreenShowing = false;
 
         Debug.LogWarning(
-            "[Ads] Interstitial show failed: " + error
+            "[Ads] Interstitial display failed: " + error
         );
 
-        LoadInterstitial();
-    }
-
-    private void InterstitialOnAdClosedEvent(
-        IronSourceAdInfo adInfo)
-    {
-        interstitialShowing = false;
-
-        LoadInterstitial();
+        CancelInvoke(nameof(LoadInterstitial));
+        Invoke(nameof(LoadInterstitial), retryDelay);
     }
 
     #endregion
 
     #region Rewarded Ads
 
-    public void LoadRewarded()
+    private void CreateRewarded()
     {
-        if (!sdkInitialized)
+        if (string.IsNullOrWhiteSpace(rewardedAdUnitId))
             return;
 
-        // Legacy IronSource automatically loads rewarded ads.
-        Debug.Log(
-            "[Ads] Rewarded availability: " +
-            IronSource.Agent.isRewardedVideoAvailable()
-        );
+        rewardedAd =
+            new LevelPlayRewardedAd(rewardedAdUnitId);
+
+        rewardedAd.OnAdLoaded += OnRewardedLoaded;
+        rewardedAd.OnAdLoadFailed += OnRewardedLoadFailed;
+        rewardedAd.OnAdRewarded += OnRewardReceived;
+        rewardedAd.OnAdClosed += OnRewardedClosed;
+        rewardedAd.OnAdDisplayFailed += OnRewardedDisplayFailed;
+    }
+
+    public void LoadRewarded()
+    {
+        if (!sdkInitialized ||
+            rewardedAd == null ||
+            rewardedLoading ||
+            rewardedAd.IsAdReady())
+        {
+            return;
+        }
+
+        rewardedLoading = true;
+        rewardedAd.LoadAd();
     }
 
     public void ShowRewarded(
         int index,
         int doublerewardAmount = 0)
     {
-        // 0 = No reward
-        // 1 = Free spin
-        // 2 = Second chance
-        // 3 = Three diamonds
-        // 4 = Double collected coins
+        if (index < 1 || index > 4)
+            return;
 
-        if (index < 0 || index > 4)
+        if (fullscreenShowing || rewardPending)
+            return;
+
+        if (!IsRewardedReady)
         {
-            Debug.LogWarning("[Ads] Invalid reward index.");
+            Debug.Log("[Ads] Rewarded ad not ready.");
+
+            LoadRewarded();
             return;
         }
 
-        if (rewardedShowing || interstitialShowing)
-            return;
-
-        if (!sdkInitialized)
+        if (index == 2 &&
+            (gameManager == null || !gameManager.IsDead()))
         {
-            ShowAdError("Ads are not ready. Try again.");
             return;
         }
 
-        if (!IronSource.Agent.isRewardedVideoAvailable())
+        if (index == 4)
         {
-            ShowAdError("Video unavailable. Try again later.");
-            return;
+            if (PlayerPrefs.GetInt("DoubleRewardClaimed", 0) == 1)
+                return;
+
+            doublerewardAmount =
+                PlayerPrefs.GetInt("CoinCollects", 0);
+
+            if (doublerewardAmount <= 0)
+                return;
         }
 
-        HideAdError();
-
-        indexForRewardedAD = index;
-
-        rewardAmount = doublerewardAmount > 0
-            ? doublerewardAmount
-            : Mathf.Max(0, PlayerPrefs.GetInt("CoinCollects", 0));
+        rewardType = index;
+        rewardAmount = doublerewardAmount;
 
         rewardGranted = false;
-        rewardedShowing = true;
+        rewardPending = true;
+        fullscreenShowing = true;
 
-        IronSource.Agent.showRewardedVideo();
+        rewardedAd.ShowAd();
     }
 
-    private void RewardedVideoOnAdRewardedEvent(
-        IronSourcePlacement placement,
-        IronSourceAdInfo adInfo)
+    private void OnRewardedLoaded(LevelPlayAdInfo info)
     {
-        // Prevent unexpected or duplicate rewards.
-        if (!rewardedShowing || rewardGranted)
+        rewardedLoading = false;
+
+        Debug.Log("[Ads] Rewarded ad ready.");
+    }
+
+    private void OnRewardedLoadFailed(LevelPlayAdError error)
+    {
+        rewardedLoading = false;
+
+        Debug.LogWarning(
+            "[Ads] Rewarded load failed: " + error
+        );
+
+        CancelInvoke(nameof(LoadRewarded));
+        Invoke(nameof(LoadRewarded), retryDelay);
+    }
+
+    private void OnRewardReceived(
+        LevelPlayAdInfo info,
+        LevelPlayReward reward)
+    {
+        if (!rewardPending || rewardGranted)
             return;
 
         rewardGranted = true;
 
-        switch (indexForRewardedAD)
+        switch (rewardType)
         {
             case 1:
+
+                // Spin credit
                 PlayerPrefs.SetInt(
                     "Spin_AD",
                     PlayerPrefs.GetInt("Spin_AD", 0) + 1
                 );
+
                 break;
 
             case 2:
-                if (gameManager != null)
+
+                // Second chance
+                if (gameManager != null &&
+                    gameManager.IsDead())
+                {
                     gameManager.ReLife();
+                }
+
                 break;
 
             case 3:
+
+                // Free diamonds
                 PlayerPrefs.SetInt(
                     "Diamonds",
-                    PlayerPrefs.GetInt("Diamonds", 0) + 3
+                    PlayerPrefs.GetInt("Diamonds", 0)
+                    + diamondReward
                 );
+
                 break;
 
             case 4:
-                PlayerPrefs.SetInt(
-                    "Coins",
-                    PlayerPrefs.GetInt("Coins", 0) + rewardAmount
-                );
 
-                if (gameManager != null &&
-                    gameManager.doubleRewardCoinText != null)
+                // Double collected coins
+                if (PlayerPrefs.GetInt(
+                    "DoubleRewardClaimed", 0) == 0)
                 {
-                    gameManager.doubleRewardCoinText.text =
-                        (rewardAmount * 2).ToString();
+                    PlayerPrefs.SetInt(
+                        "Coins",
+                        PlayerPrefs.GetInt("Coins", 0)
+                        + rewardAmount
+                    );
+
+                    PlayerPrefs.SetInt(
+                        "DoubleRewardClaimed", 1
+                    );
+
+                    if (gameManager != null)
+                    {
+                        gameManager.doubleRewardScreen
+                            .SetActive(false);
+                    }
                 }
 
                 break;
@@ -432,58 +461,120 @@ public class AdsManager : MonoBehaviour
 
         PlayerPrefs.Save();
 
-        if (indexForRewardedAD != 0 && toast != null)
+        Debug.Log("[Ads] Reward granted: " + rewardType);
+
+        if (!fullscreenShowing)
+            ClearRewardRequest();
+    }
+
+    private void OnRewardedClosed(LevelPlayAdInfo info)
+    {
+        fullscreenShowing = false;
+
+        if (rewardGranted)
         {
-            toast.ShowToast("Reward received!");
+            ClearRewardRequest();
         }
-    }
-
-    private void RewardedVideoOnAdClosedEvent(
-        IronSourceAdInfo adInfo)
-    {
-        if (rewardCloseCoroutine != null)
-            StopCoroutine(rewardCloseCoroutine);
-
-        rewardCloseCoroutine =
-            StartCoroutine(FinishRewardSession());
-    }
-
-    private IEnumerator FinishRewardSession()
-    {
-        // Reward callback may arrive after the close callback.
-        yield return new WaitForSecondsRealtime(3f);
-
-        ResetRewardState();
-
-        rewardCloseCoroutine = null;
-    }
-
-    private void RewardedVideoOnAdShowFailedEvent(
-        IronSourceError error,
-        IronSourceAdInfo adInfo)
-    {
-        if (rewardCloseCoroutine != null)
+        else
         {
-            StopCoroutine(rewardCloseCoroutine);
-            rewardCloseCoroutine = null;
+            // Reward callback may arrive after ad closed.
+            CancelInvoke(nameof(ClearRewardRequest));
+            Invoke(nameof(ClearRewardRequest), 5f);
         }
 
-        ResetRewardState();
+        LoadRewarded();
+    }
+
+    private void OnRewardedDisplayFailed(
+        LevelPlayAdInfo info,
+        LevelPlayAdError error)
+    {
+        fullscreenShowing = false;
+
+        ClearRewardRequest();
 
         Debug.LogWarning(
-            "[Ads] Rewarded show failed: " + error 
+            "[Ads] Rewarded display failed: " + error
         );
 
-        ShowAdError("Unable to show video. Try again.");
+        CancelInvoke(nameof(LoadRewarded));
+        Invoke(nameof(LoadRewarded), retryDelay);
     }
 
-    private void ResetRewardState()
+    private void ClearRewardRequest()
     {
-        rewardedShowing = false;
+        CancelInvoke(nameof(ClearRewardRequest));
+
+        rewardPending = false;
         rewardGranted = false;
-        indexForRewardedAD = 0;
+        rewardType = 0;
         rewardAmount = 0;
     }
 
     #endregion
+
+    #region Ad-Free System
+
+    public void RefreshAdFreeStatus()
+    {
+        if (AdFreeService.IsAdFree)
+        {
+            bannerAd?.HideAd();
+
+            CancelInvoke(nameof(RetryBanner));
+            CancelInvoke(nameof(LoadInterstitial));
+
+            Debug.Log("[Ads] Ad-free active.");
+        }
+        else
+        {
+            if (gameManager == null || !gameManager.play)
+            {
+                LoadBanner();
+            }
+
+            LoadInterstitial();
+        }
+
+        // Optional rewarded ads remain available.
+        LoadRewarded();
+    }
+
+    #endregion
+
+    private void OnDestroy()
+    {
+        CancelInvoke();
+
+        LevelPlay.OnInitSuccess -= OnInitSuccess;
+        LevelPlay.OnInitFailed -= OnInitFailed;
+
+        if (bannerAd != null)
+        {
+            bannerAd.OnAdLoaded -= OnBannerLoaded;
+            bannerAd.OnAdLoadFailed -= OnBannerLoadFailed;
+
+            bannerAd.DestroyAd();
+        }
+
+        if (interstitialAd != null)
+        {
+            interstitialAd.OnAdLoaded -= OnInterstitialLoaded;
+            interstitialAd.OnAdLoadFailed -= OnInterstitialLoadFailed;
+            interstitialAd.OnAdClosed -= OnInterstitialClosed;
+            interstitialAd.OnAdDisplayFailed -= OnInterstitialDisplayFailed;
+        }
+
+        if (rewardedAd != null)
+        {
+            rewardedAd.OnAdLoaded -= OnRewardedLoaded;
+            rewardedAd.OnAdLoadFailed -= OnRewardedLoadFailed;
+            rewardedAd.OnAdRewarded -= OnRewardReceived;
+            rewardedAd.OnAdClosed -= OnRewardedClosed;
+            rewardedAd.OnAdDisplayFailed -= OnRewardedDisplayFailed;
+        }
+
+        if (instance == this)
+            instance = null;
+    }
 }

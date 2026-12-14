@@ -1,100 +1,83 @@
-using System;
 using UnityEngine;
 
 public class AdFree24hrs : MonoBehaviour
 {
     public static AdFree24hrs instance;
-    public float timeValue = 60; // 24 hours in seconds
-    private float timeLeft;
-    private bool timerRunning = false;
 
+    [SerializeField] private AdsManager adsManager;
 
-    void Start()
+    private bool wasAdFree;
+    private float nextCheck;
+
+    private void Awake()
     {
-        if (PlayerPrefs.GetInt("AD_Free_24", 0) == 1)
-        {
-            if (PlayerPrefs.HasKey("TimeLeft"))
-            {
-                timeLeft = PlayerPrefs.GetFloat("TimeLeft");
-            }
-            if (DateTime.Now >= LoadDate("ThatDate"))
-            {
-                TimeSpan diff = DateTime.Now - LoadDate("ThatDate");
-                Debug.Log(diff);
-
-                timeValue = (float)(timeLeft - diff.TotalSeconds);
-            }
-            else
-            {
-                timeValue = 0;
-
-            }
-        }       
+        instance = this;
     }
 
-    void Update()
+    private void Start()
     {
-        if (PlayerPrefs.GetInt("AD_Free_24", 0) == 1 && !timerRunning)
+        wasAdFree = AdFreeService.IsAdFree;
+
+        if (!wasAdFree &&
+            PlayerPrefs.GetInt("AD_Free_24", 0) == 1)
         {
-            InvokeRepeating("CountDown", 0, 1); // Call CountDown() every second
-            timerRunning = true;
+            AdFreeService.Clear();
         }
+
+        adsManager?.RefreshAdFreeStatus();
     }
 
-    private void CountDown()
+    private void Update()
     {
-        timeValue = timeValue - 1; // Deduct one second
+        if (Time.unscaledTime < nextCheck)
+            return;
 
-        PlayerPrefs.SetFloat("TimeLeft", timeValue);
-        SaveDate("ThatDate", DateTime.Now);
+        nextCheck = Time.unscaledTime + 1f;
 
-        if (timeValue <= 0)
+        CheckStatus();
+    }
+
+    private void CheckStatus()
+    {
+        bool isAdFree = AdFreeService.IsAdFree;
+
+        if (wasAdFree == isAdFree)
+            return;
+
+        wasAdFree = isAdFree;
+
+        if (!isAdFree)
         {
-            PlayerPrefs.SetInt("AD_Free_24", 0);
-            Debug.Log("NO ADs FREE");
-            timeValue = 60; // Reset to 24 hours
-            CancelInvoke("CountDown");
-            timerRunning = false;
-            PlayerPrefs.DeleteKey("TimeLeft");
-            if(GetComponent<GameManager>().play == false)
-            {
-                GetComponent<AdsManager>().LoadBanner();
-                GetComponent<AdsManager>().LoadInterstitial();
-                GetComponent<AdsManager>().InterstitialADWatch();
-
-            }
+            AdFreeService.Clear();
+            Debug.Log("[Ads] Ad-free period expired");
         }
+
+        adsManager?.RefreshAdFreeStatus();
+    }
+
+    public void Activate()
+    {
+        AdFreeService.Activate24Hours();
+
+        wasAdFree = true;
+
+        adsManager?.RefreshAdFreeStatus();
     }
 
     public string TimeRemaining()
     {
-        int hours = Mathf.FloorToInt(timeValue / 3600);
-        int minutes = Mathf.FloorToInt((timeValue % 3600) / 60);
-        int seconds = Mathf.FloorToInt(timeValue % 60);
-
-        return string.Format("{0:D2}h {1:D2}m {2:D2}s", hours, minutes, seconds);
+        return AdFreeService.TimeRemaining();
     }
 
-    // Method to save a date in PlayerPrefs
-    void SaveDate(string key, DateTime date)
+    private void OnApplicationPause(bool paused)
     {
-        PlayerPrefs.SetString(key, date.ToString());
-        PlayerPrefs.Save();
+        if (!paused)
+            CheckStatus();
     }
 
-    // Method to load a date from PlayerPrefs
-    DateTime LoadDate(string key)
+    private void OnDestroy()
     {
-        string dateString = PlayerPrefs.GetString(key);
-        if (!string.IsNullOrEmpty(dateString))
-        {
-            return DateTime.Parse(dateString);
-        }
-        else
-        {
-            return DateTime.MinValue; // Return a default value if no date is found
-        }
+        if (instance == this)
+            instance = null;
     }
-
-
 }
