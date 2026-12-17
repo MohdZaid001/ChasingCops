@@ -141,10 +141,13 @@ public class GameManager : MonoBehaviour
             if (leaderboardDirty || PlayerPrefs.GetInt("LeaderboardPending", 0) == 1)
                 SyncLeaderboardScore();
             adsManager.LoadBanner();
-            if (PlayerPrefs.GetInt("TotalPlay", 0) % 4 == 0 && online)
-            {
-                adsManager.InterstitialADWatch();
-            }
+
+
+            // to laad add every 6th play but stop for now
+            //if (PlayerPrefs.GetInt("TotalPlay", 0) % 6 == 0)
+            //{
+            //    adsManager.InterstitialADWatch();
+            //}
         }
     }
 

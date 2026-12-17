@@ -465,7 +465,7 @@ public class ShopManager : MonoBehaviour
             .gameObject.SetActive(true);
 
         itemValueAmount.text =
-            itemsDiamondsAmount[id].ToString();
+            "3";
 
         itemImage.sprite = diamongsSprite[id];
 

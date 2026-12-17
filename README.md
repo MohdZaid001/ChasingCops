@@ -24,7 +24,7 @@ The project explores procedural generation, enemy AI, vehicle mechanics, player 
 - Reward spin wheel
 - Online leaderboard
 - Second-chance revival system
-- Rewarded, banner, and interstitial advertisements
+- Rewarded and interstitial advertisements
 - Persistent player progress
 - Sound and music controls
 
@@ -45,10 +45,11 @@ The project explores procedural generation, enemy AI, vehicle mechanics, player 
 | Unity Engine | Game development and rendering |
 | C# | Gameplay logic and systems |
 | Procedural Generation | Dynamic environment generation |
-| DOTween | UI animations and transitions |
-| IronSource | Advertisement mediation |
+| Unity Coroutines | Custom UI animations and transitions |
+| Unity LevelPlay | Advertisement mediation |
 | Unity Ads | Advertisement network |
-| Leaderboard Creator | Online leaderboard integration |
+| Unity Leaderboards | Online leaderboard integration |
+| Unity Authentication | Player authentication |
 
 ## ⚙️ Technical Implementation
 
@@ -76,13 +77,15 @@ Power-ups can be upgraded using in-game currency.
 
 ### Online Leaderboard
 
-Leaderboard Creator is integrated to submit player high scores and display online rankings.
+Unity Leaderboards, part of Unity Gaming Services (UGS), is integrated to submit player high scores and display online rankings. Unity Authentication is used to authenticate players and associate scores with their player profiles.
 
 ### Advertisement Integration
 
-IronSource mediation is used to manage rewarded, banner, and interstitial advertisements.
+Unity LevelPlay is used to manage rewarded and interstitial advertisements through the Unity Ads network.
 
 Rewarded advertisements provide optional benefits such as additional spins, revival opportunities, diamonds, and bonus coins.
+
+Interstitial advertisements are displayed at controlled intervals between gameplay sessions. A 24-hour ad-free system allows players to temporarily disable interstitial advertisements while retaining access to optional rewarded advertisements.
 
 ## 📂 Project Structure
 

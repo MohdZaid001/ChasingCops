@@ -3,7 +3,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using DG.Tweening;
 
 public class Spinner : MonoBehaviour
 {
@@ -37,6 +36,7 @@ public class Spinner : MonoBehaviour
     private int lastCredits = -1;
 
     private Coroutine winPanelCoroutine;
+    private Coroutine winPanelAnimation;
 
     private int SpinCredits =>
         Mathf.Max(0, PlayerPrefs.GetInt(SpinKey, 0));
@@ -344,7 +344,8 @@ public class Spinner : MonoBehaviour
             winPanel.GetComponent<RectTransform>();
 
         // Stop previous animation.
-        winPanelRectTransform.DOKill();
+        if (winPanelAnimation != null)
+            StopCoroutine(winPanelAnimation);
 
         winPanelRectTransform.anchoredPosition =
             new Vector2(
@@ -352,9 +353,36 @@ public class Spinner : MonoBehaviour
                 -1200f
             );
 
-        winPanelRectTransform
-            .DOAnchorPosY(600f, 5f)
-            .SetUpdate(true);
+        winPanelAnimation = StartCoroutine(
+            AnimateWinPanel(winPanelRectTransform, 600f, 5f)
+        );
+    }
+
+    private IEnumerator AnimateWinPanel(
+        RectTransform panel, float targetY, float duration)
+    {
+        float startY = panel.anchoredPosition.y;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed = Mathf.Min(
+                elapsed + Time.unscaledDeltaTime, duration
+            );
+            float t = elapsed / duration;
+
+            float eased = 1f - (1f - t) * (1f - t);
+
+            panel.anchoredPosition = new Vector2(
+                panel.anchoredPosition.x,
+                Mathf.Lerp(startY, targetY, eased)
+            );
+
+            if (elapsed < duration)
+                yield return null;
+        }
+
+        winPanelAnimation = null;
     }
 
     #endregion
