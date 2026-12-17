@@ -15,4 +15,10 @@ public class PrivacyTerms : MonoBehaviour
         string playStoreUrl = "https://sites.google.com/view/playstonestudios/terms-conditions";
         Application.OpenURL(playStoreUrl);
     }
+
+    public void OpenRequestDataDeletion()
+    {
+        string playStoreUrl = "https://sites.google.com/view/playstonestudios/privacypolicy";
+        Application.OpenURL(playStoreUrl);
+    }
 }

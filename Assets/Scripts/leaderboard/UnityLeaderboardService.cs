@@ -39,6 +39,9 @@ public static class UnityLeaderboardService
 
     public static async Task SyncProfileAsync()
     {
+        if (PlayerPrefs.GetInt("LeaderboardJoined", 0) != 1)
+            return;
+
         await InitializeAsync();
 
         string name = PlayerPrefs

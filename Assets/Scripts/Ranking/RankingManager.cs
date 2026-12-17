@@ -62,25 +62,7 @@ public class RankingManager : MonoBehaviour
 
     private bool IsValidName(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return false;
-
-        string name = value.Trim();
-
-        if (name.Length > 20)
-            return false;
-
-        foreach (char character in name)
-        {
-            if (!char.IsLetterOrDigit(character) &&
-                character != '_' &&
-                character != '-')
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return NameModeration.IsAllowed(value);
     }
 
     private void ValidateName(string value)
@@ -128,6 +110,8 @@ public class RankingManager : MonoBehaviour
 
         PlayerPrefs.SetString("Name", name);
         PlayerPrefs.Save();
+        PlayerPrefs.SetInt("LeaderboardJoined", 1);
+        PlayerPrefs.Save();
 
         RefreshPlayerName();
 
@@ -171,5 +155,26 @@ public class RankingManager : MonoBehaviour
 
         playerSigninPanel.SetActive(false);
         playerUpdatePanel.SetActive(false);
+    }
+
+    public void OpenRanking()
+    {
+        bool joined =
+            PlayerPrefs.GetInt("LeaderboardJoined", 0) == 1;
+
+        string playerName =
+            PlayerPrefs.GetString("Name", "");
+
+        if (!joined || string.IsNullOrWhiteSpace(playerName))
+        {
+            playerSigninPanel.SetActive(true);
+            playerRankingView.SetActive(false);
+            return;
+        }
+
+        playerSigninPanel.SetActive(false);
+        playerRankingView.SetActive(true);
+
+        scoreManager.SubmitScore();
     }
 }

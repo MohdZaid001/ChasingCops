@@ -205,7 +205,7 @@ namespace DailyRewardSystem
 
             DesactivateReward();
 
-            adsManager.InterstitialADWatch();
+           // adsManager.InterstitialADWatch();
 
 
         }

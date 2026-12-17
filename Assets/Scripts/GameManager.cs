@@ -154,6 +154,9 @@ public class GameManager : MonoBehaviour
     // leaderboad
     private async void SyncLeaderboardScore()
     {
+        if (PlayerPrefs.GetInt("LeaderboardJoined", 0) != 1)
+            return;
+
         if (leaderboardSyncRunning || !online ||
             string.IsNullOrWhiteSpace(PlayerPrefs.GetString("Name", "")))
             return;
