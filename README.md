@@ -45,8 +45,8 @@ The project explores procedural generation, enemy AI, vehicle mechanics, player 
 | Unity Engine | Game development and rendering |
 | C# | Gameplay logic and systems |
 | Procedural Generation | Dynamic environment generation |
-| DOTween | UI animations and transitions |
-| IronSource | Advertisement mediation |
+| Unity Coroutines | Custom UI animations and transitions |
+| Unity LevelPlay | Advertisement mediation |
 | Unity Ads | Advertisement network |
 | Unity Leaderboards | Online leaderboard integration |
 | Unity Authentication | Player authentication |
