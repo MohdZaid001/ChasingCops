@@ -60,6 +60,7 @@ public class EnemyDrive : MonoBehaviour
     // Decrease enemy life
     void DecreaseEnemyLife(int nb = 1)
     {
+        if (enemyLife <= 0) return;
         enemyLife -= nb;
         UpdateSmoke();
         if (enemyLife <= 0)
@@ -68,7 +69,7 @@ public class EnemyDrive : MonoBehaviour
             gameManager.PlayExplosion();
             Destroy(expl, 1f);
             comboZone.TryAddMultiplierCombo();
-            gameManager.IncreaseScore(6 * (comboZone.GetMultiplierCombo() == 0 ? 1 : comboZone.GetMultiplierCombo()));
+            gameManager.AwardPoliceBonus(CompareTag("TruckEnemy"), comboZone.GetMultiplierCombo());
             Destroy(gameObject);
         }
     }
@@ -121,7 +122,7 @@ public class EnemyDrive : MonoBehaviour
         comboText.text = "";
         if (comboZone.GetMultiplierCombo() > 0 && comboZone.GetComboLevelAmount() > 0.2f)
         {
-            comboText.text = "COMBO X" + comboZone.GetMultiplierCombo();
+            comboText.text = "COMBO X" + Mathf.Min(5, comboZone.GetMultiplierCombo());
         }
     }
 }

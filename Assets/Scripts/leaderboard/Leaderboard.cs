@@ -70,7 +70,8 @@ public class Leaderboard : MonoBehaviour
 
     private void UpdateRankingUI()
     {
-        int rank = PlayerPrefs.GetInt("PlayerRanking", 0);
+        int rank = PlayerPrefs.GetInt("CC_RankWeek", -1) == UnityLeaderboardService.Week
+            ? PlayerPrefs.GetInt("PlayerRanking", 0) : 0;
 
         string rankText = rank > 0
             ? "#" + rank
@@ -177,6 +178,7 @@ public class Leaderboard : MonoBehaviour
                 return;
         }
 
+        int loadedWeek = UnityLeaderboardService.Week;
         int count = Mathf.Min(
             names != null ? names.Count : 0,
             scores != null ? scores.Count : 0
@@ -230,7 +232,7 @@ public class Leaderboard : MonoBehaviour
 
         int playerRank = 0;
 
-        if (PlayerPrefs.GetInt("HighScore", 0) > 0)
+        if (UnityLeaderboardService.WeeklyBest > 0)
         {
             var playerEntry = await UnityLeaderboardService
                 .GetPlayerScoreAsync();
@@ -248,6 +250,7 @@ public class Leaderboard : MonoBehaviour
         if (!IsRequestValid(currentRequest))
             return;
 
+        PlayerPrefs.SetInt("CC_RankWeek", loadedWeek);
         PlayerPrefs.SetInt("PlayerRanking", playerRank);
         PlayerPrefs.Save();
 

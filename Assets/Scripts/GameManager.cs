@@ -57,12 +57,24 @@ public class GameManager : MonoBehaviour
     public ComboZone[] comboZone;
 
     public int score = 0;
+    private int runWeek;
     private int playerLife = 3;
     private const int maxLife = 3;
     private float nextTime = 0.0f;
     private bool isInvincible = false;
     private bool isDead = false;
     private float interval = 0.1f;
+    // Preserve the old progression for EnemySpawner and ChunkLoader.
+    private int worldProgress;
+    private int survivalTicks;
+
+    public void AwardPoliceBonus(bool truck, int combo)
+    {
+        if (!play || startMenu || isDead || isGamePaused) return;
+        int multiplier = Mathf.Max(1, combo);
+        worldProgress += 6 * multiplier;
+        IncreaseScore((truck ? 10 : 5) * Mathf.Min(5, multiplier));
+    }
     private bool startMenu = true;
     private bool shield = false;
     private bool isHighScore = false;
@@ -162,11 +174,13 @@ public class GameManager : MonoBehaviour
             return;
 
         leaderboardSyncRunning = true;
-        int submittedScore = PlayerPrefs.GetInt("HighScore", 0);
+        int submittedWeek = UnityLeaderboardService.Week;
+        int submittedScore = UnityLeaderboardService.WeeklyBest;
         try
         {
             await UnityLeaderboardService.SyncProfileAsync();
-            if (PlayerPrefs.GetInt("HighScore", 0) == submittedScore)
+            if (submittedWeek == UnityLeaderboardService.Week &&
+                submittedScore == UnityLeaderboardService.WeeklyBest)
             {
                 leaderboardDirty = false;
                 PlayerPrefs.SetInt("LeaderboardPending", 0);
@@ -225,6 +239,7 @@ public class GameManager : MonoBehaviour
             GamePause(false);
             nextTime = Time.time + interval;
             PlayerPrefs.SetInt("DoubleRewardClaimed", 0);
+            runWeek = UnityLeaderboardService.Week;
             play = true;
             playCam.gameObject.SetActive(true);
             menuCam.SetActive(false);
@@ -308,7 +323,12 @@ public class GameManager : MonoBehaviour
 
         if (play && !isDead && !isGamePaused && Time.time >= nextTime)
         {
-            IncreaseScore();
+            worldProgress++;
+            if (++survivalTicks >= 5)
+            {
+                survivalTicks = 0;
+                IncreaseScore();
+            }
             nextTime = Time.time + interval;
         }
 
@@ -367,6 +387,8 @@ public class GameManager : MonoBehaviour
         }
 
         score += nb;
+        if (UnityLeaderboardService.RecordWeekly(score, runWeek))
+            leaderboardDirty = true;
         foreach (var CS in currentScoreText)
         {
             CS.text = score.ToString();
@@ -397,9 +419,11 @@ public class GameManager : MonoBehaviour
         audioSources[4].Play();
     }
 
+    // Legacy accessor used by the spawner and biome selector only.
+    // The displayed and submitted score is the public score field.
     public int GetScore()
     {
-        return score;
+        return worldProgress;
     }
 
     public void PlayExplosion()
@@ -503,6 +527,8 @@ public class GameManager : MonoBehaviour
         RetryMenu.SetActive(false);
         player[PlayerPrefs.GetInt("CurrentPlayer")].SetActive(true);
         playerLife = maxLife;
+        worldProgress = 0;
+        survivalTicks = 0;
         score = 0;
         foreach (var CS in currentScoreText)
         {
