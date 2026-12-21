@@ -42,48 +42,41 @@ public class EnemySpawner : MonoBehaviour
 
         nextSpawnTime = Time.time + spawnInterval;
 
+        policeCars.Clear();
+        GameObject.FindGameObjectsWithTag("Enemy", policeCars);
+
+        int prefabIndex = 0;
+        if (policeCars.Count >= MaxPoliceCars)
+        {
+            // With a full car roster, trucks are only eligible after 200.
+            int progress = gameManager.GetScore();
+            if (progress <= 200)
+                return;
+
+            ReadTrucks();
+            if (policeTrucks.Count >= Mathf.Min(progress / 200, MaxPoliceTrucks))
+                return;
+
+            prefabIndex = 1;
+        }
+        else
+        {
+            // Trucks also count towards the safety gap for a new car.
+            ReadTrucks();
+        }
+
         Transform activePlayer = GetActivePlayer();
+        if (activePlayer != null)
+            SpawnEnemy(prefabIndex, activePlayer, policeCars, policeTrucks);
+    }
 
-        if (activePlayer == null)
-            return;
+    private readonly List<GameObject> policeCars = new List<GameObject>(MaxPoliceCars);
+    private readonly List<GameObject> policeTrucks = new List<GameObject>(MaxPoliceTrucks);
 
-        GameObject[] policeCars =
-            GameObject.FindGameObjectsWithTag("Enemy");
-
-        GameObject[] policeTrucks =
-            GameObject.FindGameObjectsWithTag("TruckEnemy");
-
-        if (policeCars.Length < MaxPoliceCars)
-        {
-            SpawnEnemy(
-                0,
-                activePlayer,
-                policeCars,
-                policeTrucks
-            );
-
-            return;
-        }
-
-        int score = gameManager.GetScore();
-
-        if (score > 200)
-        {
-            int requiredTrucks = Mathf.Min(
-                score / 200,
-                MaxPoliceTrucks
-            );
-
-            if (policeTrucks.Length < requiredTrucks)
-            {
-                SpawnEnemy(
-                    1,
-                    activePlayer,
-                    policeCars,
-                    policeTrucks
-                );
-            }
-        }
+    private void ReadTrucks()
+    {
+        policeTrucks.Clear();
+        GameObject.FindGameObjectsWithTag("TruckEnemy", policeTrucks);
     }
 
     private Transform GetActivePlayer()
@@ -116,8 +109,8 @@ public class EnemySpawner : MonoBehaviour
     private void SpawnEnemy(
         int prefabIndex,
         Transform target,
-        GameObject[] policeCars,
-        GameObject[] policeTrucks)
+        List<GameObject> policeCars,
+        List<GameObject> policeTrucks)
     {
         if (enemyPrefabs == null ||
             prefabIndex >= enemyPrefabs.Count ||
@@ -181,8 +174,8 @@ public class EnemySpawner : MonoBehaviour
 
     private bool IsSpawnPositionValid(
         Vector3 position,
-        GameObject[] policeCars,
-        GameObject[] policeTrucks)
+        List<GameObject> policeCars,
+        List<GameObject> policeTrucks)
     {
         float minGapSquared =
             minimumEnemyGap * minimumEnemyGap;

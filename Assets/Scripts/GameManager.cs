@@ -15,6 +15,14 @@ public class GameManager : MonoBehaviour
     public bool play = false;
     private bool isGamePaused = false;
     private bool leaderboardDirty;
+    private int cachedCoins = -1;
+    private int cachedDiamonds = -1;
+    private int cachedScore = -1;
+    private int cachedHighScore = -1;
+    private int cachedLastScore = -1;
+    private int cachedCoinCollects = -1;
+    private int cachedTotalPlay = -1;
+
     private bool leaderboardSyncRunning;
 
     public GameObject ScorePanel;
@@ -57,7 +65,6 @@ public class GameManager : MonoBehaviour
     public ComboZone[] comboZone;
 
     public int score = 0;
-    private int runWeek;
     private int playerLife = 3;
     private const int maxLife = 3;
     private float nextTime = 0.0f;
@@ -77,6 +84,7 @@ public class GameManager : MonoBehaviour
     }
     private bool startMenu = true;
     private bool shield = false;
+    private Slider shieldSlider;
     private bool isHighScore = false;
     private GameObject canvas;
     public GameObject[] player;
@@ -106,10 +114,6 @@ public class GameManager : MonoBehaviour
         canvas = GameObject.FindGameObjectWithTag("Canvas");
         enemySpawner = GetComponent<EnemySpawner>();
         nextTime = interval;
-        foreach (var CS in currentScoreText)
-        {
-            CS.text = "0";
-        }
     }
 
     public void ActiveStartPlayBtn()
@@ -170,17 +174,19 @@ public class GameManager : MonoBehaviour
             return;
 
         if (leaderboardSyncRunning || !online ||
-            string.IsNullOrWhiteSpace(PlayerPrefs.GetString("Name", "")))
+            string.IsNullOrWhiteSpace(
+                PlayerPrefs.GetString("Name", "")))
             return;
 
         leaderboardSyncRunning = true;
-        int submittedWeek = UnityLeaderboardService.Week;
-        int submittedScore = UnityLeaderboardService.WeeklyBest;
+
+        int submittedScore = UnityLeaderboardService.BestScore;
+
         try
         {
             await UnityLeaderboardService.SyncProfileAsync();
-            if (submittedWeek == UnityLeaderboardService.Week &&
-                submittedScore == UnityLeaderboardService.WeeklyBest)
+
+            if (submittedScore == UnityLeaderboardService.BestScore)
             {
                 leaderboardDirty = false;
                 PlayerPrefs.SetInt("LeaderboardPending", 0);
@@ -189,13 +195,16 @@ public class GameManager : MonoBehaviour
         }
         catch (System.Exception exception)
         {
-            Debug.LogWarning("Leaderboard sync pending: " + exception.Message);
+            Debug.LogWarning(
+                "Leaderboard sync pending: " + exception.Message
+            );
         }
         finally
         {
             leaderboardSyncRunning = false;
         }
     }
+
     public void ChangeColor()
     {
         PlayerBtnSound();
@@ -214,8 +223,9 @@ public class GameManager : MonoBehaviour
         }
 
         itemTimer[0].SetActive(true);
-        itemTimer[0].GetComponentInChildren<Slider>().maxValue = PlayerPrefs.GetFloat("ShieldTimer");
-        itemTimer[0].GetComponentInChildren<Slider>().value = itemTimer[0].GetComponentInChildren<Slider>().maxValue;
+        shieldSlider = itemTimer[0].GetComponentInChildren<Slider>();
+        shieldSlider.maxValue = PlayerPrefs.GetFloat("ShieldTimer");
+        shieldSlider.value = shieldSlider.maxValue;
 
         return ret;
     }
@@ -239,7 +249,7 @@ public class GameManager : MonoBehaviour
             GamePause(false);
             nextTime = Time.time + interval;
             PlayerPrefs.SetInt("DoubleRewardClaimed", 0);
-            runWeek = UnityLeaderboardService.Week;
+            score = 0;
             play = true;
             playCam.gameObject.SetActive(true);
             menuCam.SetActive(false);
@@ -269,57 +279,10 @@ public class GameManager : MonoBehaviour
         return shield;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if (online)
-        {
-            doubleRewardBtn.interactable = !play && PlayerPrefs.GetInt("DoubleRewardClaimed", 0) == 0 && PlayerPrefs.GetInt("CoinCollects", 0) > 0 && adsManager != null && adsManager.IsRewardedReady;
+        if (online && no_Internet_Panel != null && no_Internet_Panel.activeSelf)
             no_Internet_Panel.SetActive(false);
-        }
-        else
-        {
-            doubleRewardBtn.interactable = false;
-        }
-        doubleRewardCoinText.text = PlayerPrefs.GetInt("CoinCollects", 0).ToString();
-        if (PlayerPrefs.GetInt("Diamonds") <= 0)
-        {
-            RetryDiamond.interactable = false;
-
-        }
-        else
-        {
-            RetryDiamond.interactable = true;
-        }
-        if (PlayerPrefs.GetInt("HighScore") <= 0)
-        {
-            ScorePanel.SetActive(false);
-        }
-        else
-        {
-            ScorePanel.SetActive(true);
-        }
-        foreach (TMP_Text coinCollect in coinCollect)
-        {
-            coinCollect.text = PlayerPrefs.GetInt("CoinCollects").ToString();
-        }
-        foreach (TMP_Text text in currentScoreText)
-        {
-            text.text = PlayerPrefs.GetInt("LastScore").ToString();
-
-        }
-
-        foreach (var coin in coinsText)
-        {
-            coin.text = PlayerPrefs.GetInt("Coins").ToString();
-        }
-        foreach (var diamond in diamondsText)
-        {
-            diamond.text = PlayerPrefs.GetInt("Diamonds").ToString();
-        }
-        totalPlay.text = PlayerPrefs.GetInt("TotalPlay").ToString();
-
-
 
         if (play && !isDead && !isGamePaused && Time.time >= nextTime)
         {
@@ -332,27 +295,24 @@ public class GameManager : MonoBehaviour
             nextTime = Time.time + interval;
         }
 
-        highScoreText.text = PlayerPrefs.GetInt("HighScore").ToString();
-        foreach (var highScoreText1 in highScoreText1)
-        {
-            highScoreText1.text = PlayerPrefs.GetInt("HighScore").ToString();
-        }
-
-
-        pauseHighScoreText.text = "Highest Score: " + PlayerPrefs.GetInt("HighScore").ToString();
-        lastScoreText.text = "Last Score: " + PlayerPrefs.GetInt("LastScore").ToString();
-
-
         if (shield)
         {
-
-            itemTimer[0].GetComponentInChildren<Slider>().value -= Time.deltaTime;
-
+            shieldSlider.value -= Time.deltaTime;
+            if (shieldSlider.value <= 0f)
+                ShieldTimer();
         }
-        if (shield && itemTimer[0].GetComponentInChildren<Slider>().value <= 0)
-        {
-            ShieldTimer();
-        }
+    }
+
+    private void LateUpdate()
+    {
+        RefreshUI();
+
+        bool canDouble = online && !play && cachedCoinCollects > 0 &&
+            PlayerPrefs.GetInt("DoubleRewardClaimed", 0) == 0 &&
+            adsManager != null && adsManager.IsRewardedReady;
+
+        if (doubleRewardBtn.interactable != canDouble)
+            doubleRewardBtn.interactable = canDouble;
     }
 
     public bool IsDead()
@@ -387,12 +347,7 @@ public class GameManager : MonoBehaviour
         }
 
         score += nb;
-        if (UnityLeaderboardService.RecordWeekly(score, runWeek))
-            leaderboardDirty = true;
-        foreach (var CS in currentScoreText)
-        {
-            CS.text = score.ToString();
-        }
+
         PlayerPrefs.SetInt("LastScore", score);
 
         if (PlayerPrefs.HasKey("HighScore"))
@@ -527,13 +482,10 @@ public class GameManager : MonoBehaviour
         RetryMenu.SetActive(false);
         player[PlayerPrefs.GetInt("CurrentPlayer")].SetActive(true);
         playerLife = maxLife;
+        if (!startMenu) PlayerPrefs.SetInt("LastScore", score);
         worldProgress = 0;
         survivalTicks = 0;
         score = 0;
-        foreach (var CS in currentScoreText)
-        {
-            CS.text = "0";
-        }
         enemySpawner.DestroyEnemies();
         GetComponent<ChunkLoader>().ResetChunks();
         UpdateHearts();
@@ -571,8 +523,8 @@ public class GameManager : MonoBehaviour
         nextTime = Time.time + interval;
         PlayerBtnSound();
         RetryMenu.SetActive(false);
-        StartCoroutine("InvincibleTimer");
         player[PlayerPrefs.GetInt("CurrentPlayer")].SetActive(true);
+        StartCoroutine(InvincibleTimer());
         playerLife = maxLife;
         UpdateHearts();
         isDead = false;
@@ -734,4 +686,92 @@ public class GameManager : MonoBehaviour
         adsManager.ShowRewarded(4);
     }
 
+    private void RefreshUI()
+    {
+        int coins = PlayerPrefs.GetInt("Coins", 0);
+        int diamonds = PlayerPrefs.GetInt("Diamonds", 0);
+        int highScore = PlayerPrefs.GetInt("HighScore", 0);
+        int lastScore = PlayerPrefs.GetInt("LastScore", 0);
+        int collected = PlayerPrefs.GetInt("CoinCollects", 0);
+        int total = PlayerPrefs.GetInt("TotalPlay", 0);
+
+        int currentScore = play ? score : lastScore;
+
+        if (cachedCoins != coins)
+        {
+            cachedCoins = coins;
+            string value = coins.ToString();
+
+            foreach (var text in coinsText)
+                if (text != null)
+                    text.text = value;
+        }
+
+        if (cachedDiamonds != diamonds)
+        {
+            cachedDiamonds = diamonds;
+            string value = diamonds.ToString();
+
+            foreach (var text in diamondsText)
+                if (text != null)
+                    text.text = value;
+
+            RetryDiamond.interactable = diamonds > 0;
+        }
+
+        if (cachedScore != currentScore)
+        {
+            cachedScore = currentScore;
+            string value = currentScore.ToString();
+
+            foreach (var text in currentScoreText)
+                if (text != null)
+                    text.text = value;
+        }
+
+        if (cachedHighScore != highScore)
+        {
+            cachedHighScore = highScore;
+
+            string value = highScore.ToString();
+
+            ScorePanel.SetActive(highScore > 0);
+            highScoreText.text = value;
+
+            foreach (var text in highScoreText1)
+                if (text != null)
+                    text.text = value;
+
+            pauseHighScoreText.text =
+                "Highest Score: " + value;
+        }
+
+        if (cachedLastScore != lastScore)
+        {
+            cachedLastScore = lastScore;
+
+            lastScoreText.text =
+                "Last Score: " + lastScore;
+        }
+
+        if (cachedCoinCollects != collected)
+        {
+            cachedCoinCollects = collected;
+            string value = collected.ToString();
+
+            doubleRewardCoinText.text = value;
+
+            foreach (var text in coinCollect)
+                if (text != null)
+                    text.text = value;
+        }
+
+        if (cachedTotalPlay != total)
+        {
+            cachedTotalPlay = total;
+            totalPlay.text = total.ToString();
+        }
+    }
+
 }
+

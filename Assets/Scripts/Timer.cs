@@ -23,10 +23,10 @@ public class Timer : MonoBehaviour
     }
     public void GameOver()
     {
-        gameManager.Reset();
         gameOverPanel.SetActive(true);
         doubleRewardPanel.SetActive(true);
         this.gameObject.SetActive(false);
+        gameManager.Reset();
     }
     public void StopTimer()
     {

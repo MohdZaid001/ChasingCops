@@ -4,6 +4,7 @@ apply from: '../shared/keepUnitySymbols.gradle'
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
+        implementation 'androidx.fragment:fragment:1.9.2'
 // Android Resolver Dependencies Start
     implementation 'com.google.android.gms:play-services-ads-identifier:18.1.0' // Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml:12
     implementation 'com.unity3d.ads-mediation:mediation-sdk:9.8.0' // Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml:5

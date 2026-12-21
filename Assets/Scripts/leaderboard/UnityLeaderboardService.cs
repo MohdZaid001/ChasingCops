@@ -10,28 +10,9 @@ public static class UnityLeaderboardService
 {
     private const string LeaderboardId = "global_highscore";
 
-    // Week starts Saturday 00:00 India time. UGS must use the same boundary.
-    public static int Week
-    {
-        get
-        {
-            var today = System.DateTime.UtcNow.AddMinutes(330).Date;
-            return (int)((today - new System.DateTime(1970, 1, 3)).Days / 7);
-        }
-    }
-
-    public static int WeeklyBest =>
-        PlayerPrefs.GetInt("CC_BestWeek", -1) == Week
-            ? PlayerPrefs.GetInt("CC_WeeklyBest", 0) : 0;
-
-    public static bool RecordWeekly(int score, int runWeek)
-    {
-        if (runWeek != Week || score <= WeeklyBest) return false;
-        PlayerPrefs.SetInt("CC_BestWeek", runWeek);
-        PlayerPrefs.SetInt("CC_WeeklyBest", score);
-        PlayerPrefs.SetInt("LeaderboardPending", 1);
-        return true;
-    }
+    // All-time highest score
+    public static int BestScore =>
+        PlayerPrefs.GetInt("HighScore", 0);
 
     private static readonly SemaphoreSlim serviceLock =
         new SemaphoreSlim(1, 1);
@@ -67,23 +48,26 @@ public static class UnityLeaderboardService
 
         await InitializeAsync();
 
-        string name = PlayerPrefs
-            .GetString("Name", "").Trim();
-
-
-
-        string playerId =
-            AuthenticationService.Instance.PlayerId;
-
-        string nameKey = "UGS_Name_" + playerId;
-        string scoreKey = "CC_GlobalWeeklyUpload_" + playerId;
-
         await serviceLock.WaitAsync();
 
         try
         {
-            if (!string.IsNullOrWhiteSpace(name) &&
-                PlayerPrefs.GetString(nameKey, "") != name)
+            string name = PlayerPrefs
+                .GetString("Name", "").Trim();
+
+            if (string.IsNullOrWhiteSpace(name))
+                return;
+
+            string playerId =
+                AuthenticationService.Instance.PlayerId;
+
+            string nameKey = "UGS_Name_" + playerId;
+
+            string scoreKey =
+                "CC_AllTimeUpload_" + playerId;
+
+            // Update player name only when changed
+            if (PlayerPrefs.GetString(nameKey, "") != name)
             {
                 await AuthenticationService.Instance
                     .UpdatePlayerNameAsync(name);
@@ -92,17 +76,16 @@ public static class UnityLeaderboardService
                 PlayerPrefs.Save();
             }
 
-            int week = Week;
-            int score = WeeklyBest;
-            if (score > 0 && week == Week &&
-                (PlayerPrefs.GetInt(scoreKey + "_Week", -1) != week ||
-                 score > PlayerPrefs.GetInt(scoreKey, 0)))
+            // Upload all-time highest score
+            int score = BestScore;
+
+            if (score > 0 &&
+                score > PlayerPrefs.GetInt(scoreKey, 0))
             {
                 await LeaderboardsService.Instance
                     .AddPlayerScoreAsync(
                         LeaderboardId, score);
 
-                PlayerPrefs.SetInt(scoreKey + "_Week", week);
                 PlayerPrefs.SetInt(scoreKey, score);
                 PlayerPrefs.Save();
             }
